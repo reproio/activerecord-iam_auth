@@ -1,0 +1,29 @@
+AllCops:
+  NewCops: enable
+  TargetRubyVersion: 3.3
+  SuggestExtensions: false
+  Exclude:
+    - "vendor/**/*"
+    - "tmp/**/*"
+
+Layout/FirstArgumentIndentation:
+  EnforcedStyle: consistent
+Layout/LineLength:
+  Max: 140
+Layout/MultilineOperationIndentation:
+  EnforcedStyle: indented
+Metrics:
+  Enabled: false
+Naming/FileName:
+  Exclude:
+    - lib/activerecord-iam_auth.rb
+Style/Documentation:
+  Enabled: false
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+Style/TrailingCommaInArguments:
+  EnforcedStyleForMultiline: comma
+Style/TrailingCommaInArrayLiteral:
+  EnforcedStyleForMultiline: comma
+Style/TrailingCommaInHashLiteral:
+  EnforcedStyleForMultiline: comma

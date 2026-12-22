@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  rubocop:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.0"
+          bundler-cache: true
+      - run: bundle exec rubocop
+
+  rspec:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ["3.3", "3.4", "4.0"]
+        rails: ["7.2", "8.0", "8.1"]
+        client: [mysql]
+        include:
+          - ruby: "4.0"
+            rails: "8.1"
+            client: mariadb
+    name: Ruby ${{ matrix.ruby }} / Rails ${{ matrix.rails }} / ${{ matrix.client }} client
+    env:
+      RAILS_VERSION: "~> ${{ matrix.rails }}.0"
+      MYSQL_PORT: "13306"
+      MYSQL_NO_TLS_PORT: "13307"
+      EMULATOR_TELEMETRY: "off"
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up -d
+      - name: Install the MariaDB client
+        if: matrix.client == 'mariadb'
+        run: |
+          sudo apt-get purge -y 'mysql-*' libmysqlclient-dev
+          sudo apt-get update
+          sudo apt-get install -y mariadb-client libmariadb-dev libmariadb-dev-compat
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+          cache-version: ${{ matrix.client }}
+      - name: Start AWS Emulator
+        run: |
+          curl -fsSLO https://downloads.aws.com/aws-emulator/packages/aws-emulator/LTS/latest/aws-emulator_amd64.deb
+          sudo apt-get install -y ./aws-emulator_amd64.deb
+          aws-emulator > emulator.log 2>&1 &
+          home="$HOME/.aws/emulator/9297"
+          timeout 60 sh -c "until curl -fs --cacert '$home/ca.pem' https://127.0.0.1:9297/__admin/health; do sleep 1; done"
+          {
+            echo "AWS_ENDPOINT_URL=https://127.0.0.1:9297"
+            echo "AWS_REGION=us-east-1"
+            echo "AWS_EC2_METADATA_DISABLED=true"
+            echo "AWS_SHARED_CREDENTIALS_FILE=$home/emulator_credentials"
+            echo "AWS_CA_BUNDLE=$home/ca.pem"
+          } >> "$GITHUB_ENV"
+      - name: Wait for MySQL
+        run: |
+          for port in "$MYSQL_PORT" "$MYSQL_NO_TLS_PORT"; do
+            timeout 120 sh -c "until mysql -h 127.0.0.1 -P $port -u root -proot -e 'SELECT 1'; do sleep 2; done"
+          done
+      - run: bundle exec rspec
+      - if: failure()
+        run: cat emulator.log && docker compose logs
