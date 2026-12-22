@@ -57,4 +57,9 @@ $ MYSQL_PORT=13306 MYSQL_NO_TLS_PORT=13307 bundle exec rspec           # plus co
 - Code, comments, documents and commit messages are in English.
 - Comments give the reason for something surprising, not a description of the code.
 - Update README.md and CHANGELOG.md together with user-visible changes.
+
+## Releases
+
+- **Get the maintainer's explicit approval before assigning a new version number.** This covers changing `ActiveRecord::IamAuth::VERSION`, creating or pushing a tag, creating a GitHub release and `gem push`. Approval of a code change is not approval of a release.
+- Until then, list changes under `## Unreleased` in CHANGELOG.md. A version may be proposed, but not applied.
 - Never move a published tag: applications refer to it from their Gemfile.
