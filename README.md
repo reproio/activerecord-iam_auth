@@ -65,6 +65,22 @@ ActiveRecord::IamAuth.register_credentials_provider(
 )
 ```
 
+### Retries of the default credentials
+
+In a container of ECS or EKS, the credentials endpoint limits the rate of requests, and many processes that open their first connection at the same time can exceed it.
+When the default credential chain finds no credentials although the environment has `AWS_CONTAINER_CREDENTIALS_RELATIVE_URI` or `AWS_CONTAINER_CREDENTIALS_FULL_URI`, this gem retries it up to 4 times.
+The waits are random, up to 0.5, 1, 2 and 4 seconds, so they add up to 7.5 seconds at most, not counting the requests themselves. After that, `ActiveRecord::IamAuth::CredentialsError` is raised.
+
+There is no retry in other environments, including EC2 instance profiles, because a missing credential cannot be told from a failed request there.
+
+To let the AWS SDK do the retries instead, configure them. This gem then adds none of its own, and `0` turns them off:
+
+```ruby
+Aws.config.update(instance_profile_credentials_retries: 3)
+```
+
+The SDK waits without jitter. Credentials providers registered by name are not affected by any of this.
+
 ### TLS
 
 The token is sent to the server as is, so the connection has to be encrypted.
